@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taiwan Mahjong Scorer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bamboo: #2d5016;
+            --bamboo-light: #4a7c2a;
+            --dots: #c41e3a;
+            --characters: #1e3a8a;
+            --tile-face: #f8f4e8;
+            --tile-border: #2c2416;
+            --gold: #d4af37;
+            --paper: #faf7f0;
+            --ink: #1a1a1a;
+            --shadow: rgba(0, 0, 0, 0.15);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #1a3a1a 0%, #0f1f0f 100%);
+            color: var(--paper);
+            min-height: 100vh;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(212, 175, 55, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(196, 30, 58, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+        
+        h1 {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--gold);
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.1em;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            color: rgba(250, 247, 240, 0.8);
+            font-weight: 300;
+            letter-spacing: 0.15em;
+        }
+        
+        .main-content {
+            background: rgba(250, 247, 240, 0.95);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+        
+        .section {
+            margin-bottom: 2.5rem;
+        }
+        
+        .section-title {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 1.8rem;
+            color: var(--bamboo);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid var(--gold);
+            display: inline-block;
+        }
+        
+        .tile-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .suit-group {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px solid #e5e1d8;
+            transition: all 0.3s ease;
+        }
+        
+        .suit-group:hover {
+            border-color: var(--gold);
+            box-shadow: 0 4px 12px var(--shadow);
+            transform: translateY(-2px);
+        }
+        
+        .suit-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .suit-bamboo .suit-title { color: var(--bamboo); }
+        .suit-characters .suit-title { color: var(--characters); }
+        .suit-dots .suit-title { color: var(--dots); }
+        
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+        
+        .tile {
+            aspect-ratio: 3/4;
+            background: var(--tile-face);
+            border: 2px solid var(--tile-border);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.3rem;
+            transition: all 0.2s ease;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tile:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tile.selected {
+            background: linear-gradient(135deg, var(--gold) 0%, #f4d03f 100%);
+            border-color: #b8941f;
+            border-width: 3px;
+            color: var(--ink);
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(212, 175, 55, 0.5);
+            font-weight: 900;
+        }
+        
+        .tile-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--dots);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 900;
+            border: 3px solid white;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        .suit-bamboo .tile { color: var(--bamboo); }
+        .suit-characters .tile { color: var(--characters); }
+        .suit-dots .tile { color: var(--dots); }
+        
+        .honor-tiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+        
+        .honor-tile {
+            background: var(--tile-face);
+            border: 2px solid var(--tile-border);
+            border-radius: 6px;
+            padding: 1rem;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.2s ease;
+            position: relative;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .honor-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .honor-tile.selected {
+            background: linear-gradient(135deg, var(--gold) 0%, #f4d03f 100%);
+            border-color: #b8941f;
+            border-width: 3px;
+            transform: translateY(-2px) scale(1.1);
+            box-shadow: 0 6px 16px rgba(212, 175, 55, 0.5);
+            font-weight: 900;
+            color: var(--ink);
+        }
+        
+        .wind { color: var(--characters); }
+        .dragon-red { color: var(--dots); }
+        .dragon-green { color: var(--bamboo); }
+        .dragon-white { color: var(--ink); }
+        .flower { color: #d946ef; }
+        .season { color: #0891b2; }
+        
+        .game-context {
+            display: grid;
+            gap: 2rem;
+        }
+        
+        .context-group {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px solid #e5e1d8;
+        }
+        
+        .context-label {
+            display: block;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--bamboo);
+            margin-bottom: 1rem;
+        }
+        
+        .seat-options,
+        .win-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .seat-btn,
+        .win-btn {
+            padding: 1rem;
+            border: 2px solid #d1c9b8;
+            border-radius: 8px;
+            background: white;
+            font-family: 'Noto Sans TC', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--ink);
+        }
+        
+        .seat-btn:hover,
+        .win-btn:hover {
+            border-color: var(--gold);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .seat-btn.selected,
+        .win-btn.selected {
+            background: linear-gradient(135deg, var(--bamboo) 0%, var(--bamboo-light) 100%);
+            color: white;
+            border-color: var(--bamboo);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 80, 22, 0.3);
+        }
+        
+        .selected-hand {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            min-height: 120px;
+            border: 2px dashed #d1c9b8;
+        }
+        
+        .hand-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            min-height: 60px;
+        }
+        
+        .hand-tile {
+            background: var(--tile-face);
+            border: 2px solid var(--tile-border);
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            user-select: none;
+        }
+        
+        .hand-tile:hover {
+            background: #ffcccc;
+            border-color: var(--dots);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(196, 30, 58, 0.2);
+        }
+        
+        .hand-tile:active {
+            transform: translateY(0);
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Noto Sans TC', sans-serif;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--bamboo) 0%, var(--bamboo-light) 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(45, 80, 22, 0.3);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: var(--ink);
+            border: 2px solid #d1c9b8;
+        }
+        
+        .btn-secondary:hover {
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+        
+        .results {
+            background: linear-gradient(135deg, #2d5016 0%, #1a3a1a 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 2rem;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .results h3 {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--gold);
+        }
+        
+        .score-breakdown {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .score-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--gold);
+        }
+        
+        .score-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.25rem;
+        }
+        
+        .score-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        
+        .total-score {
+            background: linear-gradient(135deg, var(--gold) 0%, #f4d03f 100%);
+            color: var(--ink);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            text-align: center;
+        }
+        
+        .total-score .label {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .total-score .value {
+            font-size: 3rem;
+            font-weight: 700;
+            font-family: 'Noto Serif TC', serif;
+        }
+        
+        .error {
+            background: #fee;
+            border: 2px solid var(--dots);
+            color: var(--dots);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+        
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .main-content {
+                padding: 1.5rem;
+            }
+            
+            .tile-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>麻將計分器</h1>
+            <div class="subtitle">TAIWAN MAHJONG SCORER</div>
+        </header>
+        
+        <div class="main-content">
+            <div class="section">
+                <h2 class="section-title">選擇牌型 Select Tiles</h2>
+                
+                <div class="tile-selector">
+                    <div class="suit-group suit-bamboo">
+                        <div class="suit-title">🎋 條 Bamboo</div>
+                        <div class="tile-grid" id="bamboo-tiles"></div>
+                    </div>
+                    
+                    <div class="suit-group suit-characters">
+                        <div class="suit-title">萬 Characters</div>
+                        <div class="tile-grid" id="character-tiles"></div>
+                    </div>
+                    
+                    <div class="suit-group suit-dots">
+                        <div class="suit-title">● 筒 Dots</div>
+                        <div class="tile-grid" id="dots-tiles"></div>
+                    </div>
+                </div>
+                
+                <div class="suit-group">
+                    <div class="suit-title">字牌 Honor Tiles</div>
+                    <div class="honor-tiles" id="honor-tiles"></div>
+                </div>
+                
+                <div class="suit-group">
+                    <div class="suit-title">🌸 花牌 Flower & Season Tiles</div>
+                    <div class="honor-tiles" id="flower-tiles"></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">遊戲設定 Game Context</h2>
+                
+                <div class="game-context">
+                    <div class="context-group">
+                        <label class="context-label">座位 Your Seat</label>
+                        <div class="seat-options">
+                            <button class="seat-btn" data-seat="east" onclick="selectSeat('east')">東 East</button>
+                            <button class="seat-btn" data-seat="south" onclick="selectSeat('south')">南 South</button>
+                            <button class="seat-btn" data-seat="west" onclick="selectSeat('west')">西 West</button>
+                            <button class="seat-btn" data-seat="north" onclick="selectSeat('north')">北 North</button>
+                        </div>
+                    </div>
+                    
+                    <div class="context-group">
+                        <label class="context-label">胡牌方式 Win Type</label>
+                        <div class="win-options">
+                            <button class="win-btn" data-win="self-drawn" onclick="selectWinType('self-drawn')">自摸 Self-Drawn</button>
+                            <button class="win-btn" data-win="discard" onclick="selectWinType('discard')">放銃 Win on Discard</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">已選牌 Selected Hand</h2>
+                <div class="selected-hand">
+                    <div class="hand-display" id="hand-display">
+                        <div style="color: #999; font-style: italic; width: 100%; text-align: center; padding: 1rem;">
+                            Click tiles above to build your hand (14 tiles needed)
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="buttons">
+                    <button class="btn btn-primary" onclick="scoreHand()">計分 Score Hand</button>
+                    <button class="btn btn-secondary" onclick="clearHand()">清除 Clear</button>
+                </div>
+            </div>
+            
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        const hand = [];
+        let playerSeat = null;
+        let winType = null;
+        
+        // Tile definitions
+        const suits = {
+            bamboo: { name: '條', color: 'bamboo', tiles: Array.from({length: 9}, (_, i) => i + 1) },
+            characters: { name: '萬', color: 'characters', tiles: Array.from({length: 9}, (_, i) => i + 1) },
+            dots: { name: '筒', color: 'dots', tiles: Array.from({length: 9}, (_, i) => i + 1) }
+        };
+        
+        const honors = [
+            { id: 'east', name: '東 East', type: 'wind' },
+            { id: 'south', name: '南 South', type: 'wind' },
+            { id: 'west', name: '西 West', type: 'wind' },
+            { id: 'north', name: '北 North', type: 'wind' },
+            { id: 'red', name: '中 Red', type: 'dragon-red' },
+            { id: 'green', name: '發 Green', type: 'dragon-green' },
+            { id: 'white', name: '白 White', type: 'dragon-white' }
+        ];
+        
+        const flowers = [
+            { id: 'plum', name: '梅 Plum', type: 'flower', number: 1 },
+            { id: 'orchid', name: '蘭 Orchid', type: 'flower', number: 2 },
+            { id: 'chrysanthemum', name: '菊 Chrysanthemum', type: 'flower', number: 3 },
+            { id: 'bamboo', name: '竹 Bamboo', type: 'flower', number: 4 },
+            { id: 'spring', name: '春 Spring', type: 'season', number: 5 },
+            { id: 'summer', name: '夏 Summer', type: 'season', number: 6 },
+            { id: 'autumn', name: '秋 Autumn', type: 'season', number: 7 },
+            { id: 'winter', name: '冬 Winter', type: 'season', number: 8 }
+        ];
+        
+        // Initialize tiles
+        function initTiles() {
+            // Suit tiles
+            ['bamboo', 'characters', 'dots'].forEach(suitKey => {
+                const container = document.getElementById(`${suitKey === 'characters' ? 'character' : suitKey}-tiles`);
+                const suit = suits[suitKey];
+                
+                suit.tiles.forEach(num => {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.textContent = num;
+                    tile.dataset.suit = suitKey;
+                    tile.dataset.value = num;
+                    tile.onclick = () => addTile(suitKey, num, suit.name + num);
+                    container.appendChild(tile);
+                });
+            });
+            
+            // Honor tiles
+            const honorContainer = document.getElementById('honor-tiles');
+            honors.forEach(honor => {
+                const tile = document.createElement('div');
+                tile.className = `honor-tile ${honor.type}`;
+                tile.textContent = honor.name;
+                tile.dataset.id = honor.id;
+                tile.onclick = () => addTile('honor', honor.id, honor.name);
+                honorContainer.appendChild(tile);
+            });
+            
+            // Flower tiles
+            const flowerContainer = document.getElementById('flower-tiles');
+            flowers.forEach(flower => {
+                const tile = document.createElement('div');
+                tile.className = `honor-tile ${flower.type}`;
+                tile.textContent = flower.name;
+                tile.dataset.id = flower.id;
+                tile.onclick = () => addTile('flower', flower.id, flower.name);
+                flowerContainer.appendChild(tile);
+            });
+        }
+        
+        function addTile(suit, value, displayName) {
+            // Count non-flower tiles
+            const nonFlowerTiles = hand.filter(t => t.suit !== 'flower').length;
+            
+            if (suit !== 'flower' && nonFlowerTiles >= 17) {
+                alert('手牌已滿！Hand is full (17 tiles max, not counting flowers)');
+                return;
+            }
+            
+            // Check if this tile already has 4 copies
+            const tileKey = `${suit}-${value}`;
+            const currentCount = hand.filter(t => `${t.suit}-${t.value}` === tileKey).length;
+            
+            if (currentCount >= 4) {
+                alert('每種牌最多4張！Maximum 4 of each tile');
+                return;
+            }
+            
+            hand.push({ suit, value, display: displayName });
+            updateHandDisplay();
+        }
+        
+        function removeTile(index) {
+            hand.splice(index, 1);
+            updateHandDisplay();
+        }
+        
+        function updateHandDisplay() {
+            const display = document.getElementById('hand-display');
+            
+            // Always clear tile selections first
+            document.querySelectorAll('.tile, .honor-tile').forEach(el => {
+                const existing = el.querySelector('.tile-count');
+                if (existing) existing.remove();
+                el.classList.remove('selected');
+            });
+            
+            if (hand.length === 0) {
+                display.innerHTML = '<div style="color: #999; font-style: italic; width: 100%; text-align: center; padding: 1rem;">Click tiles above to build your hand (17 tiles needed, flowers are bonus)</div>';
+                return;
+            }
+            
+            // Group tiles by type for display
+            const tileGroups = {};
+            hand.forEach((tile, index) => {
+                const key = `${tile.suit}-${tile.value}`;
+                if (!tileGroups[key]) {
+                    tileGroups[key] = {
+                        display: tile.display,
+                        suit: tile.suit,
+                        value: tile.value,
+                        indices: []
+                    };
+                }
+                tileGroups[key].indices.push(index);
+            });
+            
+            display.innerHTML = '';
+            Object.entries(tileGroups).forEach(([key, group]) => {
+                const tileEl = document.createElement('div');
+                tileEl.className = 'hand-tile';
+                tileEl.textContent = group.display;
+                if (group.indices.length > 1) {
+                    tileEl.textContent += ` ×${group.indices.length}`;
+                }
+                // Remove the last occurrence of this tile when clicked
+                tileEl.onclick = () => {
+                    const lastIndex = group.indices[group.indices.length - 1];
+                    removeTile(lastIndex);
+                };
+                tileEl.title = 'Click to remove one';
+                display.appendChild(tileEl);
+            });
+            
+            // Update tile counts and selections
+            const counts = {};
+            hand.forEach(tile => {
+                const key = `${tile.suit}-${tile.value}`;
+                counts[key] = (counts[key] || 0) + 1;
+            });
+            
+            Object.entries(counts).forEach(([key, count]) => {
+                const [suit, value] = key.split('-');
+                let selector;
+                if (suit === 'honor' || suit === 'flower') {
+                    selector = `.honor-tile[data-id="${value}"]`;
+                } else {
+                    selector = `.tile[data-suit="${suit}"][data-value="${value}"]`;
+                }
+                
+                const tileEl = document.querySelector(selector);
+                if (tileEl) {
+                    tileEl.classList.add('selected');
+                    if (count > 1) {
+                        const badge = document.createElement('div');
+                        badge.className = 'tile-count';
+                        badge.textContent = count;
+                        tileEl.appendChild(badge);
+                    }
+                }
+            });
+        }
+        
+        function clearHand() {
+            hand.length = 0;
+            updateHandDisplay();
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        function selectSeat(seat) {
+            playerSeat = seat;
+            document.querySelectorAll('.seat-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            document.querySelector(`.seat-btn[data-seat="${seat}"]`).classList.add('selected');
+        }
+        
+        function selectWinType(type) {
+            winType = type;
+            document.querySelectorAll('.win-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            document.querySelector(`.win-btn[data-win="${type}"]`).classList.add('selected');
+        }
+        
+        function scoreHand() {
+            const resultsDiv = document.getElementById('results');
+            
+            const nonFlowerTiles = hand.filter(t => t.suit !== 'flower').length;
+            
+            if (nonFlowerTiles !== 17) {
+                resultsDiv.innerHTML = `<div class="error">需要17張牌才能計分！Need exactly 17 tiles to score (not counting flowers). You have ${nonFlowerTiles}.</div>`;
+                return;
+            }
+            
+            if (!playerSeat) {
+                resultsDiv.innerHTML = `<div class="error">請選擇座位！Please select your seat position.</div>`;
+                return;
+            }
+            
+            if (!winType) {
+                resultsDiv.innerHTML = `<div class="error">請選擇胡牌方式！Please select win type (self-drawn or discard).</div>`;
+                return;
+            }
+            
+            // Basic scoring logic (simplified Taiwan rules)
+            const score = calculateScore(hand, playerSeat, winType);
+            
+            resultsDiv.innerHTML = `
+                <div class="results">
+                    <h3>計分結果 Scoring Results</h3>
+                    <div class="score-breakdown">
+                        ${score.breakdown.map(item => `
+                            <div class="score-item">
+                                <div class="score-label">${item.name}</div>
+                                <div class="score-value">${item.fan} 番 (fan)</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="total-score">
+                        <div class="label">總計 Total</div>
+                        <div class="value">${score.total} 番 (fan)</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function calculateScore(hand, playerSeat, winType) {
+            const breakdown = [];
+            let total = 0;
+            
+            // Separate flower tiles from regular tiles
+            const regularTiles = hand.filter(t => t.suit !== 'flower');
+            const flowerTiles = hand.filter(t => t.suit === 'flower');
+            
+            // Count tiles by type
+            const tileCounts = {};
+            regularTiles.forEach(tile => {
+                const key = `${tile.suit}-${tile.value}`;
+                tileCounts[key] = (tileCounts[key] || 0) + 1;
+            });
+            
+            // For simplified validation, check if we have the right structure
+            if (regularTiles.length !== 17) {
+                breakdown.push({ name: '無效牌型 Invalid hand - need 17 tiles', fan: 0 });
+                return { breakdown, total: 0 };
+            }
+            
+            // Count sets (pungs and kongs)
+            const counts = Object.values(tileCounts);
+            const numKongs = counts.filter(c => c === 4).length;
+            const numPungs = counts.filter(c => c === 3).length;
+            const numPairs = counts.filter(c => c === 2).length;
+            
+            // Check for special limit hands first (these override normal scoring)
+            const specialHand = checkSpecialHands(regularTiles, tileCounts, playerSeat);
+            if (specialHand) {
+                breakdown.push({ name: specialHand.name, fan: specialHand.fan });
+                total = specialHand.fan;
+                
+                // Add flower bonuses even for special hands
+                if (flowerTiles.length > 0) {
+                    breakdown.push({ name: `花牌 Flower/Season Tiles (${flowerTiles.length})`, fan: flowerTiles.length });
+                    total += flowerTiles.length;
+                }
+                
+                return { breakdown, total };
+            }
+            
+            // Base win - we'll assume the hand is valid if it has 17 tiles
+            breakdown.push({ name: '胡牌 Basic Win', fan: 1 });
+            total += 1;
+            
+            // Self-drawn bonus
+            if (winType === 'self-drawn') {
+                breakdown.push({ name: '自摸 Self-Drawn', fan: 1 });
+                total += 1;
+            }
+            
+            // Kong bonuses
+            if (numKongs > 0) {
+                for (let i = 0; i < numKongs; i++) {
+                    breakdown.push({ name: '槓 Kong (4 of a kind)', fan: 1 });
+                    total += 1;
+                }
+            }
+            
+            // Check for all pungs/kongs (all triplets/quads)
+            const totalSets = numPungs + numKongs;
+            if (totalSets === 5 && numPairs === 1) {
+                breakdown.push({ name: '對對胡 All Pungs', fan: 3 });
+                total += 3;
+            }
+            
+            // Check for dragons
+            const dragons = regularTiles.filter(t => t.suit === 'honor' && ['red', 'green', 'white'].includes(t.value));
+            const dragonSets = {};
+            dragons.forEach(d => {
+                dragonSets[d.value] = (dragonSets[d.value] || 0) + 1;
+            });
+            
+            Object.entries(dragonSets).forEach(([dragon, count]) => {
+                if (count >= 3) {
+                    const dragonNames = { 
+                        red: '紅中 Red Dragon', 
+                        green: '青發 Green Dragon', 
+                        white: '白板 White Dragon' 
+                    };
+                    breakdown.push({ name: `三元牌 Dragon (${dragonNames[dragon]})`, fan: 1 });
+                    total += 1;
+                }
+            });
+            
+            // Check for winds
+            const winds = regularTiles.filter(t => t.suit === 'honor' && ['east', 'south', 'west', 'north'].includes(t.value));
+            const windSets = {};
+            winds.forEach(w => {
+                windSets[w.value] = (windSets[w.value] || 0) + 1;
+            });
+            
+            Object.entries(windSets).forEach(([wind, count]) => {
+                if (count >= 3) {
+                    const windNames = { 
+                        east: '東 East', 
+                        south: '南 South', 
+                        west: '西 West', 
+                        north: '北 North' 
+                    };
+                    breakdown.push({ name: `風牌 Wind (${windNames[wind]})`, fan: 1 });
+                    total += 1;
+                    
+                    // Bonus for matching seat wind
+                    if (wind === playerSeat) {
+                        breakdown.push({ name: `座風 Seat Wind (${windNames[wind]})`, fan: 1 });
+                        total += 1;
+                    }
+                }
+            });
+            
+            // Check for same suit (一色)
+            const suits = regularTiles.filter(t => t.suit !== 'honor').map(t => t.suit);
+            const uniqueSuits = [...new Set(suits)];
+            if (uniqueSuits.length === 1 && suits.length === 17) {
+                breakdown.push({ name: '清一色 Pure Hand (one suit)', fan: 6 });
+                total += 6;
+            } else if (uniqueSuits.length === 1 && suits.length >= 14) {
+                breakdown.push({ name: '混一色 Mixed Hand (one suit + honors)', fan: 3 });
+                total += 3;
+            }
+            
+            // Check for all honors
+            if (regularTiles.every(t => t.suit === 'honor')) {
+                breakdown.push({ name: '字一色 All Honors', fan: 8 });
+                total += 8;
+            }
+            
+            // Check for flower tiles
+            if (flowerTiles.length > 0) {
+                breakdown.push({ name: `花牌 Flower/Season Tiles (${flowerTiles.length})`, fan: flowerTiles.length });
+                total += flowerTiles.length;
+            }
+            
+            return { breakdown, total };
+        }
+        
+        function checkSpecialHands(tiles, tileCounts, playerSeat) {
+            // Special limit hands in Taiwan Mahjong (typically 8+ fan)
+            
+            // 天胡 Heavenly Hand (dealer wins on initial deal) - can't detect from photo
+            // 地胡 Earthly Hand (non-dealer wins on first discard) - can't detect from photo
+            
+            // 七對子 Seven Pairs - 7 pairs (14 tiles, but we have 17, so check for pairs)
+            const counts = Object.values(tileCounts);
+            const numPairs = counts.filter(c => c === 2).length;
+            const numSingles = counts.filter(c => c === 1).length;
+            // In our 17-tile system, this would be 7 pairs + 3 singles (or variations)
+            // Traditional seven pairs has exactly 7 pairs with 14 tiles
+            // Let's check if we have 7 or 8 pairs (allowing for the extra tiles)
+            if (numPairs >= 7 && counts.every(c => c <= 2)) {
+                return { name: '七對子 Seven Pairs', fan: 4 };
+            }
+            
+            // 大三元 Big Three Dragons - all 3 dragon triplets/kongs
+            const dragonCounts = {
+                red: (tileCounts['honor-red'] || 0),
+                green: (tileCounts['honor-green'] || 0),
+                white: (tileCounts['honor-white'] || 0)
+            };
+            if (dragonCounts.red >= 3 && dragonCounts.green >= 3 && dragonCounts.white >= 3) {
+                return { name: '大三元 Big Three Dragons (Limit Hand)', fan: 8 };
+            }
+            
+            // 小三元 Small Three Dragons - 2 dragon triplets/kongs + 1 dragon pair
+            const dragonTrips = Object.values(dragonCounts).filter(c => c >= 3).length;
+            const dragonPairs = Object.values(dragonCounts).filter(c => c === 2).length;
+            if (dragonTrips === 2 && dragonPairs === 1) {
+                return { name: '小三元 Small Three Dragons', fan: 5 };
+            }
+            
+            // 大四喜 Big Four Winds - all 4 wind triplets/kongs
+            const windCounts = {
+                east: (tileCounts['honor-east'] || 0),
+                south: (tileCounts['honor-south'] || 0),
+                west: (tileCounts['honor-west'] || 0),
+                north: (tileCounts['honor-north'] || 0)
+            };
+            if (windCounts.east >= 3 && windCounts.south >= 3 && 
+                windCounts.west >= 3 && windCounts.north >= 3) {
+                return { name: '大四喜 Big Four Winds (Limit Hand)', fan: 8 };
+            }
+            
+            // 小四喜 Small Four Winds - 3 wind triplets/kongs + 1 wind pair
+            const windTrips = Object.values(windCounts).filter(c => c >= 3).length;
+            const windPairs = Object.values(windCounts).filter(c => c === 2).length;
+            if (windTrips === 3 && windPairs === 1) {
+                return { name: '小四喜 Small Four Winds (Limit Hand)', fan: 8 };
+            }
+            
+            // 字一色 All Honors - all tiles are honors (winds + dragons)
+            if (tiles.every(t => t.suit === 'honor')) {
+                return { name: '字一色 All Honors (Limit Hand)', fan: 8 };
+            }
+            
+            // 清么九 All Terminals - only 1s and 9s (no honors)
+            const allTerminals = tiles.every(t => {
+                if (t.suit === 'honor') return false;
+                return t.value === 1 || t.value === 9;
+            });
+            if (allTerminals && tiles.length === 17) {
+                return { name: '清么九 All Terminals (Limit Hand)', fan: 8 };
+            }
+            
+            // 混么九 Terminals and Honors - only 1s, 9s, and honors
+            const terminalsAndHonors = tiles.every(t => {
+                if (t.suit === 'honor') return true;
+                return t.value === 1 || t.value === 9;
+            });
+            if (terminalsAndHonors && tiles.length === 17 && !allTerminals) {
+                return { name: '混么九 Terminals and Honors', fan: 5 };
+            }
+            
+            // 綠一色 All Green - only bamboo 2,3,4,6,8 and green dragons
+            const allGreen = tiles.every(t => {
+                if (t.suit === 'honor' && t.value === 'green') return true;
+                if (t.suit !== 'bamboo') return false;
+                return [2, 3, 4, 6, 8].includes(parseInt(t.value));
+            });
+            if (allGreen) {
+                return { name: '綠一色 All Green (Limit Hand)', fan: 8 };
+            }
+            
+            // 九蓮寶燈 Nine Gates - specific pattern in one suit
+            // (1112345678999 + any tile of same suit)
+            const suits = tiles.filter(t => t.suit !== 'honor').map(t => t.suit);
+            const uniqueSuits = [...new Set(suits)];
+            if (uniqueSuits.length === 1 && suits.length === 17) {
+                const suit = uniqueSuits[0];
+                const suitTiles = tiles.filter(t => t.suit === suit).map(t => parseInt(t.value)).sort((a, b) => a - b);
+                const pattern = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9];
+                // Check if we have the base pattern plus one extra tile
+                let matches = true;
+                const tileCopy = [...suitTiles];
+                for (let num of pattern) {
+                    const idx = tileCopy.indexOf(num);
+                    if (idx === -1) {
+                        matches = false;
+                        break;
+                    }
+                    tileCopy.splice(idx, 1);
+                }
+                if (matches && tileCopy.length === 4) { // 4 extra because we started with 17
+                    return { name: '九蓮寶燈 Nine Gates (Limit Hand)', fan: 8 };
+                }
+            }
+            
+            // 十三么 Thirteen Orphans - one of each terminal/honor + pair
+            // (1m,9m,1p,9p,1s,9s,E,S,W,N,R,G,W + one pair)
+            const orphanTiles = [
+                'bamboo-1', 'bamboo-9',
+                'characters-1', 'characters-9',
+                'dots-1', 'dots-9',
+                'honor-east', 'honor-south', 'honor-west', 'honor-north',
+                'honor-red', 'honor-green', 'honor-white'
+            ];
+            const tileKeys = Object.keys(tileCounts);
+            const hasAllOrphans = orphanTiles.every(orphan => tileCounts[orphan] >= 1);
+            const onlyOrphans = tileKeys.every(key => orphanTiles.includes(key));
+            if (hasAllOrphans && onlyOrphans) {
+                return { name: '十三么 Thirteen Orphans (Limit Hand)', fan: 8 };
+            }
+            
+            // 四槓 Four Kongs
+            const numKongs = Object.values(tileCounts).filter(c => c === 4).length;
+            if (numKongs === 4) {
+                return { name: '四槓 Four Kongs (Limit Hand)', fan: 8 };
+            }
+            
+            return null;
+        }
+        
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initTiles);
+    </script>
+</body>
+</html>
